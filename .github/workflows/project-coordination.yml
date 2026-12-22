@@ -1,0 +1,35 @@
+name: Project coordination (ADR-021)
+
+on:
+  issue_comment:
+    types: [created]
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+# The scheduled sweep recovers comments when GitHub replaces a pending run in
+# this group. Processing markers make interrupted requests fail closed.
+concurrency:
+  group: tenantshell-project-7
+  cancel-in-progress: false
+
+jobs:
+  coordinate:
+    if: github.repository == 'reegannn/TenantShell' && (github.event_name != 'issue_comment' || github.event.issue.pull_request == null)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Process coordination requests
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TENANTSHELL_PROJECT_TOKEN: ${{ secrets.TENANTSHELL_PROJECT_TOKEN }}
+          TENANTSHELL_COORDINATORS: ${{ vars.TENANTSHELL_COORDINATORS }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python3 scripts/project_coordination.py run
