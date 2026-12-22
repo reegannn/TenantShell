@@ -1,0 +1,17 @@
+name: Feature request
+description: Propose a change to an existing roadmap feature.
+title: '[Proposal] '
+body:
+  - type: markdown
+    attributes:
+      value: 'Check existing roadmap issues first. Architectural or scope changes require an approved ADR.'
+  - type: input
+    id: feature_id
+    attributes:
+      label: Related TenantShell feature ID or issue
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal and user need
+    validations:
+      required: true
