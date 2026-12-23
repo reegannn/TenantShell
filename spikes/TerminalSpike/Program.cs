@@ -15,8 +15,9 @@ try
 {
     var commandPrompt = Environment.GetEnvironmentVariable("ComSpec")
         ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "cmd.exe");
-    using (var control = new PseudoConsoleProcess(80, 25, commandPrompt, "/Q /K"))
+    using (var control = new PseudoConsoleProcess(80, 25, commandPrompt, "/Q /K echo TS_BOOT"))
     {
+        control.Expect("TS_BOOT\r\n", TimeSpan.FromSeconds(20));
         control.Send("echo TS_CMD_READY\r");
         control.Expect("TS_CMD_READY\r\n", TimeSpan.FromSeconds(20));
         control.Send("exit\r");
