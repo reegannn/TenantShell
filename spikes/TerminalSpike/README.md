@@ -17,3 +17,6 @@ and `Run-On-My-PC.ps1`. The script records local versions and probe output in an
 ignored `local-results/` directory. The checklist separates the checks this
 headless probe can run from the visual host and authentication checks that still
 need a disposable WPF renderer prototype.
+When launched from PowerShell 7, the script uses that installation's `$PSHOME`
+to locate `pwsh.exe`, including WindowsApps installs. The probe also searches
+`PATH` when the standard Program Files location is absent.

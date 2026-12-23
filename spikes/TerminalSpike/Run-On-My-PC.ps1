@@ -7,6 +7,10 @@ Set-StrictMode -Version Latest
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $project = Join-Path $PSScriptRoot 'TerminalSpike.csproj'
+if (!$env:TS_SPIKE_PWSH_PATH) {
+    $currentPwsh = Join-Path $PSHOME 'pwsh.exe'
+    if (Test-Path $currentPwsh) { $env:TS_SPIKE_PWSH_PATH = $currentPwsh }
+}
 New-Item -ItemType Directory -Path $ResultDirectory -Force | Out-Null
 $log = Join-Path $ResultDirectory ("headless-{0}.txt" -f (Get-Date -Format 'yyyyMMdd-HHmmss'))
 

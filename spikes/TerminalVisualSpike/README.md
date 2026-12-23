@@ -13,6 +13,13 @@ Microsoft Edge WebView2 Runtime. From the PR #51 checkout:
 dotnet run --project spikes/TerminalVisualSpike/TerminalVisualSpike.csproj --configuration Release
 ```
 
+If PowerShell 7 was installed through WindowsApps and the visual probe cannot
+locate `pwsh.exe`, run this in the same PowerShell 7 window before `dotnet run`:
+
+```powershell
+$env:TS_SPIKE_PWSH_PATH = Join-Path $PSHOME 'pwsh.exe'
+```
+
 The local renderer HTML and JavaScript are bundled in `Assets/`; it does not
 load a CDN. The WebView2 user-data folder is created under the local temporary
 directory as `TenantShell-TerminalVisualSpike-WebView2`. Delete that folder

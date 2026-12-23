@@ -45,8 +45,7 @@ internal sealed class PseudoConsoleProcess : IDisposable
                 StartupInfo = new StartupInfo { Size = Marshal.SizeOf<StartupInfoEx>() },
                 AttributeList = _attributes
             };
-            var pwsh = shellPath ?? Environment.GetEnvironmentVariable("TS_SPIKE_PWSH_PATH")
-                ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "PowerShell", "7", "pwsh.exe");
+            var pwsh = ResolveShellPath(shellPath);
             if (!File.Exists(pwsh))
                 throw new FileNotFoundException("Shell executable was not found; set TS_SPIKE_PWSH_PATH for PowerShell 7.", pwsh);
             var command = new StringBuilder($"\"{pwsh}\" {arguments ?? "-NoLogo -NoProfile -NoExit"}");
@@ -83,6 +82,27 @@ internal sealed class PseudoConsoleProcess : IDisposable
     }
 
     public void Send(string text) => Send(Encoding.UTF8.GetBytes(text));
+
+    private static string ResolveShellPath(string? explicitPath)
+    {
+        if (!string.IsNullOrWhiteSpace(explicitPath))
+            return explicitPath;
+        var overridePath = Environment.GetEnvironmentVariable("TS_SPIKE_PWSH_PATH");
+        if (!string.IsNullOrWhiteSpace(overridePath))
+            return overridePath;
+        var standardPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+            "PowerShell", "7", "pwsh.exe");
+        if (File.Exists(standardPath))
+            return standardPath;
+        foreach (var directory in (Environment.GetEnvironmentVariable("PATH") ?? string.Empty)
+                     .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var candidate = Path.Combine(directory, "pwsh.exe");
+            if (File.Exists(candidate))
+                return candidate;
+        }
+        throw new FileNotFoundException("PowerShell 7 (pwsh.exe) was not found in Program Files or PATH; set TS_SPIKE_PWSH_PATH to its full path.");
+    }
 
     public void Send(byte[] bytes)
     {
