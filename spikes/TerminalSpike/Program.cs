@@ -252,7 +252,7 @@ internal struct StartupInfo
     public string? Reserved;
     public string? Desktop;
     public string? Title;
-    public int X, Y, XSize, YSize, XCountChars, YCountChars, FillAttributeFlags;
+    public int X, Y, XSize, YSize, XCountChars, YCountChars, FillAttribute, Flags;
     public short ShowWindow, Reserved2Size;
     public IntPtr Reserved2, StdInput, StdOutput, StdError;
 }
