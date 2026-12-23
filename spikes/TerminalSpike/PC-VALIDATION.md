@@ -73,3 +73,9 @@ For each row, record Windows build, .NET SDK/runtime, PowerShell version,
 renderer name/version/licence, pass/fail, steps, and an issue or screenshot link.
 Keep personal or tenant identifiers out of the public PR. Return the redacted
 results to issue #11 so the spike report and ADR-010 proposal can be updated.
+
+For a quick Narrator check on Windows, press **Win+Ctrl+Enter**, focus the
+terminal, type `Write-Output 'TS_A11Y'`, and note whether the prompt, typed
+command and output are announced. Press **Win+Ctrl+Enter** again to stop
+Narrator. The disposable renderer enables xterm.js `screenReaderMode`, but
+this needs an observed result before it counts as accessible.

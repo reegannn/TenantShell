@@ -24,6 +24,8 @@ The local renderer HTML and JavaScript are bundled in `Assets/`; it does not
 load a CDN. The WebView2 user-data folder is created under the local temporary
 directory as `TenantShell-TerminalVisualSpike-WebView2`. Delete that folder
 after testing if desired. Closing the window disposes the ConPTY process.
+The disposable xterm.js instance enables `screenReaderMode` so a screen reader
+can be tested; this setting alone does not prove usability.
 
 `Run-Visual-Smoke.ps1` is an optional automated smoke test. After building the
 project, it launches the window, checks a generated PowerShell marker reached
