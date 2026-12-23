@@ -1,6 +1,7 @@
 # TS-SPIKE-001: owner PC validation
 
-Use a current checkout of draft PR #51 on a Windows 10/11 PC. This kit runs the
+Use a current checkout of draft PR #51 on a Windows 10/11 PC if a local
+compatibility run is desired. This kit runs the
 same **headless** ConPTY assertions as GitHub Actions, records local versions,
 and provides a disposable WPF renderer candidate for manual testing. It does
 not contain an authentication test. Do not mark the spike Done from the script
@@ -36,8 +37,9 @@ dotnet run --project spikes/TerminalVisualSpike/TerminalVisualSpike.csproj --con
 This launches a local PowerShell 7 shell in a WPF window with a WebView2/xterm.js
 renderer. Use generated test text and local commands only. Do not enter tenant
 credentials or run customer commands. A green Actions build of this project
-does not establish the following behavior; observe and record each row on the
-interactive PC:
+established the WebView2 bridge, generated input, resize and cleanup on a
+hosted runner. It does not establish the following user-facing behavior;
+observe and record each row on the interactive PC:
 
 Suggested local commands to type **inside the visual window**:
 
@@ -64,7 +66,7 @@ the recorded PID.
 | Keyboard and focus | Type, paste, select, tab navigation, PSReadLine editing/history, Ctrl+C and focus return after a dialog |
 | Resize and display | Resize window and terminal; test normal and high DPI; record text columns and any clipping |
 | Accessibility | Test keyboard-only use and screen reader output for terminal and status controls |
-| Two sessions and shutdown | Confirm distinct shell PIDs, no cross-tab input, one tab survives closing the other, and no orphaned process remains after closing the window during a long command |
+| Two sessions and shutdown | Hosted tests confirmed distinct shell PIDs, continued use of a second process, and child exit on WPF window close. On the PC, check window close during a long-running command and focus between two visual windows. |
 | Native authentication | Deferred until an explicitly approved disposable test account and a separate plan are available; then verify sign-in, MFA/Conditional Access, cancellation, focus return and no credentials in logs |
 
 For each row, record Windows build, .NET SDK/runtime, PowerShell version,

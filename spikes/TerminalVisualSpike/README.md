@@ -22,8 +22,12 @@ after testing if desired. Closing the window disposes the ConPTY process.
 project, it launches the window, checks a generated PowerShell marker reached
 the xterm.js buffer, resizes the WPF window and checks child process cleanup.
 It writes a log under the ignored `local-results/` directory. The smoke test
-can also be dispatched in the `Terminal spike probe` Actions workflow. A pass
-does not prove visual fidelity, keyboard or screen reader usability.
+can also be dispatched in the `Terminal spike probe` Actions workflow. Hosted
+[run 51288700343](https://github.com/reegannn/TenantShell/actions/runs/51288700343)
+passed the bridge, resize and cleanup assertions. A pass does not prove visual
+fidelity, human keyboard or screen reader usability.
+The [window-close lifecycle run](https://github.com/reegannn/TenantShell/actions/runs/51289215274)
+also confirmed that the PowerShell child PID exited when the WPF window closed.
 
 Follow [`../TerminalSpike/PC-VALIDATION.md`](../TerminalSpike/PC-VALIDATION.md)
 and report pass/fail and sanitized screenshots. A green Windows Actions build

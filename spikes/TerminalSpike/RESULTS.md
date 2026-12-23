@@ -20,6 +20,8 @@ terminal architecture or satisfy issue #11's acceptance criteria.
 - [Intermittent ANSI assertion](https://github.com/reegannn/TenantShell/actions/runs/51284409194): a later hosted run passed through Unicode but the `Write-Output` color assertion failed because the captured output contained `TS_RED` without adjacent ANSI color escapes. The probe now writes VT bytes directly with `[Console]::Write` to distinguish transport from PowerShell's output rendering policy; that revision needs a passing rerun.
 - [Visual candidate build and stable VT rerun](https://github.com/reegannn/TenantShell/actions/runs/51285672357): the Windows job passed every ConPTY assertion with exit code 0 after direct VT output, then built the disposable WebView2/xterm.js WPF candidate with zero errors. The visual window was not launched on the headless runner.
 - [Bundled asset check](https://github.com/reegannn/TenantShell/actions/runs/51285917614): the subsequent Windows job passed the headless probe, built the WPF candidate and confirmed its HTML, xterm.js, CSS and fit addon files were present in the build output. Interactive behavior remains untested.
+- [Hosted WPF bridge smoke test](https://github.com/reegannn/TenantShell/actions/runs/51288700343): an opt-in workflow run launched the WPF/WebView2 window on the hosted Windows runner, passed a generated PowerShell marker through the WebView2 input bridge into ConPTY and back to the xterm.js buffer, observed terminal columns change from 123 to 129 after a WPF window resize, and confirmed the shell PID exited during cleanup. The visual smoke log reported exit code 0. This verifies the UI bridge and resize behavior in that runner session, not visual fidelity, human keyboard use, accessibility or native authentication.
+- [WPF window-close lifecycle smoke test](https://github.com/reegannn/TenantShell/actions/runs/51289215274): the opt-in hosted run repeated the generated input/output and resize checks, then closed the actual WPF window and confirmed the recorded PowerShell PID had exited (`window_close_cleanup=pass`, smoke exit code 0). This is automated runner evidence; no human visual or accessibility assessment was performed.
 
 The GitHub Actions runner is a headless Windows environment. These runs can
 exercise process and pipe behavior, but cannot establish interactive WPF
@@ -33,8 +35,8 @@ rendering, focus, keyboard behavior, accessibility, or native authentication.
 | Interactive PowerShell input/output, PSReadLine, Unicode | Passed on hosted runner, with PowerShell 7.6.11 | Confirm human keyboard, visual display and accessibility on Windows desktop |
 | VT/ANSI, prompt, resize | Passed on hosted runner | Validate renderer fidelity, focus and visual resize on Windows desktop |
 | Ctrl+C | Passed: a fresh prompt and follow-up output appeared after ETX; 582 ms elapsed | Confirm keyboard interrupt in visual host |
-| Independent processes and cleanup | Distinct PIDs, graceful exits and continued use of second shell passed | Check OS process tree for orphaned child processes on desktop; close window during active command |
-| WPF host and renderer | Disposable WebView2/xterm.js candidate prepared; desktop run not yet observed | Run the visual prototype on owner's PC; test focus, resize, rendering, keyboard input, DPI, Unicode and screen readers |
+| Independent processes and cleanup | Distinct PIDs, graceful exits and continued use of second shell passed; hosted WPF window close removed its shell PID | Check behavior when closing during a long-running command on a personal desktop |
+| WPF host and renderer | Hosted runner launched WPF/WebView2; generated input reached xterm.js buffer; WPF resize changed columns 123→129; window-close cleanup passed | Assess visual fidelity, focus, human keyboard input, DPI, Unicode and screen readers on an interactive desktop |
 | Native authentication | Not tested | Test representative approved local auth prompts on a suitable Windows desktop without real tenant credentials |
 
 ## Version and licensing decisions
@@ -54,7 +56,8 @@ security rules remain requirements to validate.
 Do not implement the application terminal until issue #11's behavior matrix has
 passing evidence on a suitable interactive Windows environment. A hosted Actions
 run alone cannot close this gate. The owner will run desktop checks on their own
-PC. `PC-VALIDATION.md` and `Run-On-My-PC.ps1` prepare the repeatable local
-ConPTY check. The disposable WPF renderer candidate is ready for a local
-visual test but has not run on the owner's PC. Native authentication requires
-a separately approved disposable account and test plan.
+PC. `PC-VALIDATION.md` and `Run-On-My-PC.ps1` prepare an optional local
+compatibility rerun. The disposable WPF renderer candidate passed a hosted
+runner bridge smoke test but has not had a human visual or keyboard assessment.
+Native authentication requires a separately approved disposable account and
+test plan.
