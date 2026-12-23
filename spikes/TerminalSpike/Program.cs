@@ -13,6 +13,12 @@ if (!OperatingSystem.IsWindows())
 
 try
 {
+    // Hosted Actions shells may already be attached to a console. Detach this
+    // disposable probe so a child cannot silently use that inherited console.
+    Console.WriteLine($"parent_console_before_detach={(Native.GetConsoleWindow() != IntPtr.Zero)}");
+    if (Native.GetConsoleWindow() != IntPtr.Zero)
+        CheckFreeConsole();
+    Console.WriteLine($"parent_console_after_detach={(Native.GetConsoleWindow() != IntPtr.Zero)}");
     var commandPrompt = Environment.GetEnvironmentVariable("ComSpec")
         ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "cmd.exe");
     using (var control = new PseudoConsoleProcess(80, 25, commandPrompt, "/Q /K echo TS_BOOT"))
@@ -85,6 +91,12 @@ try
     Console.WriteLine("exit_cleanup_and_other_tab=pass");
     return 0;
 }
+
+static void CheckFreeConsole()
+{
+    if (!Native.FreeConsole())
+        throw new Win32Exception(Marshal.GetLastWin32Error(), "FreeConsole failed");
+}
 catch (Exception error)
 {
     Console.Error.WriteLine($"ConPTY probe failed: {error.GetType().Name}: {error.Message}");
@@ -94,7 +106,6 @@ catch (Exception error)
 internal sealed class PseudoConsoleProcess : IDisposable
 {
     private const uint ExtendedStartupInfoPresent = 0x00080000;
-    private const uint DetachedProcess = 0x00000008;
     private const uint ProcThreadAttributePseudoConsole = 0x00020016;
     private readonly MemoryStream _output = new();
     private readonly byte[] _buffer = new byte[8192];
@@ -136,7 +147,7 @@ internal sealed class PseudoConsoleProcess : IDisposable
                 throw new FileNotFoundException("Shell executable was not found; set TS_SPIKE_PWSH_PATH for PowerShell 7.", pwsh);
             var command = new StringBuilder($"\"{pwsh}\" {arguments ?? "-NoLogo -NoProfile -NoExit"}");
             Check(Native.CreateProcessW(pwsh, command, IntPtr.Zero, IntPtr.Zero, false,
-                ExtendedStartupInfoPresent | DetachedProcess, IntPtr.Zero, null, ref startup, out var info), "CreateProcessW shell");
+                ExtendedStartupInfoPresent, IntPtr.Zero, null, ref startup, out var info), "CreateProcessW shell");
             _process = info.Process;
             _thread = info.Thread;
         }
@@ -286,6 +297,12 @@ internal struct ProcessInfo
 
 internal static class Native
 {
+    [DllImport("kernel32.dll")]
+    internal static extern IntPtr GetConsoleWindow();
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    internal static extern bool FreeConsole();
+
     [DllImport("kernel32.dll", SetLastError = true)]
     internal static extern bool CreatePipe(out IntPtr read, out IntPtr write, IntPtr attributes, uint size);
 
