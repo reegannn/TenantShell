@@ -13,12 +13,22 @@ if (!OperatingSystem.IsWindows())
 
 try
 {
-    using var first = new PseudoConsoleProcess(100, 30);
-    using var second = new PseudoConsoleProcess(100, 30);
+    var commandPrompt = Environment.GetEnvironmentVariable("ComSpec")
+        ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "cmd.exe");
+    using (var control = new PseudoConsoleProcess(80, 25, commandPrompt, "/Q"))
+    {
+        control.Send("echo TS_CMD_READY\r");
+        control.Expect("TS_CMD_READY\r\n", TimeSpan.FromSeconds(20));
+        control.Send("exit\r");
+        control.ExpectExit(TimeSpan.FromSeconds(10));
+    }
+    Console.WriteLine("cmd_conpty_control=pass");
 
+    using var first = new PseudoConsoleProcess(100, 30);
     first.Send("Write-Output 'TS_READY'\r");
-    second.Send("Write-Output 'TS_READY'\r");
     first.Expect("TS_READY\r\n", TimeSpan.FromSeconds(20));
+    using var second = new PseudoConsoleProcess(100, 30);
+    second.Send("Write-Output 'TS_READY'\r");
     second.Expect("TS_READY\r\n", TimeSpan.FromSeconds(20));
     Console.WriteLine("interactive_input_output=pass");
 
@@ -94,7 +104,7 @@ internal sealed class PseudoConsoleProcess : IDisposable
     private IntPtr _attributes;
     private bool _exited;
 
-    public PseudoConsoleProcess(short columns, short rows)
+    public PseudoConsoleProcess(short columns, short rows, string? shellPath = null, string? arguments = null)
     {
         IntPtr inputReader = IntPtr.Zero;
         IntPtr outputWriter = IntPtr.Zero;
@@ -118,11 +128,11 @@ internal sealed class PseudoConsoleProcess : IDisposable
                 StartupInfo = new StartupInfo { Size = Marshal.SizeOf<StartupInfoEx>() },
                 AttributeList = _attributes
             };
-            var pwsh = Environment.GetEnvironmentVariable("TS_SPIKE_PWSH_PATH")
+            var pwsh = shellPath ?? Environment.GetEnvironmentVariable("TS_SPIKE_PWSH_PATH")
                 ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "PowerShell", "7", "pwsh.exe");
             if (!File.Exists(pwsh))
-                throw new FileNotFoundException("Set TS_SPIKE_PWSH_PATH to the installed PowerShell 7 executable.", pwsh);
-            var command = new StringBuilder($"\"{pwsh}\" -NoLogo -NoProfile -NoExit");
+                throw new FileNotFoundException("Shell executable was not found; set TS_SPIKE_PWSH_PATH for PowerShell 7.", pwsh);
+            var command = new StringBuilder($"\"{pwsh}\" {arguments ?? "-NoLogo -NoProfile -NoExit"}");
             Check(Native.CreateProcessW(pwsh, command, IntPtr.Zero, IntPtr.Zero, false,
                 ExtendedStartupInfoPresent, IntPtr.Zero, null, ref startup, out var info), "CreateProcessW pwsh");
             _process = info.Process;
@@ -170,7 +180,8 @@ internal sealed class PseudoConsoleProcess : IDisposable
                 return match;
             Thread.Sleep(20);
         }
-        throw new TimeoutException($"Did not observe terminal pattern {pattern} within {timeout.TotalSeconds} seconds. Captured tail: {Tail()}");
+        var exited = Native.WaitForSingleObject(_process, 0) == 0;
+        throw new TimeoutException($"Did not observe terminal pattern {pattern} within {timeout.TotalSeconds} seconds. Process exited: {exited}. Bytes captured: {_output.Length}. Captured tail: {Tail()}");
     }
 
     public void ExpectExit(TimeSpan timeout)
