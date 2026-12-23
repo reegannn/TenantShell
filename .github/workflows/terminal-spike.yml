@@ -33,3 +33,10 @@ jobs:
         run: pwsh -NoProfile -File .\spikes\TerminalSpike\Run-On-My-PC.ps1
       - name: Build disposable WPF renderer prototype
         run: dotnet build spikes/TerminalVisualSpike/TerminalVisualSpike.csproj --configuration Release
+      - name: Verify bundled renderer assets
+        shell: pwsh
+        run: |
+          $root = 'spikes/TerminalVisualSpike/bin/Release/net10.0-windows/Assets'
+          foreach ($asset in @('index.html', 'vendor/xterm/xterm.js', 'vendor/xterm/xterm.css', 'vendor/addon-fit/addon-fit.js')) {
+            if (!(Test-Path (Join-Path $root $asset))) { throw "Missing renderer asset: $asset" }
+          }
