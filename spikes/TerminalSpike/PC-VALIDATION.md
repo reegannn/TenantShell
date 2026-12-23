@@ -1,9 +1,10 @@
 # TS-SPIKE-001: owner PC validation
 
 Use a current checkout of draft PR #51 on a Windows 10/11 PC. This kit runs the
-same **headless** ConPTY assertions as GitHub Actions and records local versions.
-It does not contain a WPF terminal renderer or an authentication test. Do not
-mark the spike Done from this script alone.
+same **headless** ConPTY assertions as GitHub Actions, records local versions,
+and provides a disposable WPF renderer candidate for manual testing. It does
+not contain an authentication test. Do not mark the spike Done from the script
+or visual build alone.
 
 ## Run the existing probe
 
@@ -25,9 +26,37 @@ failure text if it fails. Do not add real tenant names, credentials or tokens.
 
 ## Desktop evidence still needed
 
-The current PR has no visual terminal host, so its console probe cannot answer
-the following questions. A disposable WPF host and a renderer candidate must be
-prepared and reviewed before running this part on the PC:
+The draft PR also contains a disposable WPF renderer candidate at
+`spikes/TerminalVisualSpike/`. Run it on the PC with:
+
+```powershell
+dotnet run --project spikes/TerminalVisualSpike/TerminalVisualSpike.csproj --configuration Release
+```
+
+This launches a local PowerShell 7 shell in a WPF window with a WebView2/xterm.js
+renderer. Use generated test text and local commands only. Do not enter tenant
+credentials or run customer commands. A green Actions build of this project
+does not establish the following behavior; observe and record each row on the
+interactive PC:
+
+Suggested local commands to type **inside the visual window**:
+
+```powershell
+$PSVersionTable.PSVersion
+$PID
+Get-Module PSReadLine
+Write-Output 'TS_UNICODE_漢字_🙂'
+Write-Output "`e[31mTS_RED`e[0m"
+$answer = Read-Host 'TS_PROMPT'; Write-Output "Answer length: $($answer.Length)"
+$Host.UI.RawUI.WindowSize.Width
+Start-Sleep -Seconds 30
+```
+
+For `Start-Sleep`, press Ctrl+C after it starts, then type
+`Write-Output 'TS_AFTER_CTRL_C'`. Run a second visual window to compare `$PID`,
+close the first, and verify the second still responds. Close a window during a
+long sleep and check Task Manager for a surviving child `pwsh.exe` process with
+the recorded PID.
 
 | Check | Evidence to record |
 | --- | --- |
@@ -36,7 +65,7 @@ prepared and reviewed before running this part on the PC:
 | Resize and display | Resize window and terminal; test normal and high DPI; record text columns and any clipping |
 | Accessibility | Test keyboard-only use and screen reader output for terminal and status controls |
 | Two sessions and shutdown | Confirm distinct shell PIDs, no cross-tab input, one tab survives closing the other, and no orphaned process remains after closing the window during a long command |
-| Native authentication | With an explicitly approved disposable test account only, verify native sign-in, MFA/Conditional Access, cancellation, focus return and no credentials in logs |
+| Native authentication | Deferred until an explicitly approved disposable test account and a separate plan are available; then verify sign-in, MFA/Conditional Access, cancellation, focus return and no credentials in logs |
 
 For each row, record Windows build, .NET SDK/runtime, PowerShell version,
 renderer name/version/licence, pass/fail, steps, and an issue or screenshot link.

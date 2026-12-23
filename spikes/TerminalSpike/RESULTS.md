@@ -31,17 +31,20 @@ rendering, focus, keyboard behavior, accessibility, or native authentication.
 | VT/ANSI, prompt, resize | Passed on hosted runner | Validate renderer fidelity, focus and visual resize on Windows desktop |
 | Ctrl+C | Passed: a fresh prompt and follow-up output appeared after ETX; 582 ms elapsed | Confirm keyboard interrupt in visual host |
 | Independent processes and cleanup | Distinct PIDs, graceful exits and continued use of second shell passed | Check OS process tree for orphaned child processes on desktop; close window during active command |
-| WPF host and renderer | Not tested | Integrate a disposable visual prototype on a Windows desktop; test focus, resize, rendering, keyboard input, DPI, Unicode and screen readers |
+| WPF host and renderer | Disposable WebView2/xterm.js candidate prepared; desktop run not yet observed | Run the visual prototype on owner's PC; test focus, resize, rendering, keyboard input, DPI, Unicode and screen readers |
 | Native authentication | Not tested | Test representative approved local auth prompts on a suitable Windows desktop without real tenant credentials |
 
 ## Version and licensing decisions
 
-The probe uses the Windows ConPTY OS API, .NET 10 and PowerShell 7. No terminal
-renderer dependency has been selected or licensed yet. Record the exact
-PowerShell and Windows desktop versions and review any renderer's license and
-maintenance status before choosing the application design. ADR-010 remains a
-candidate; ADR-013's separate processes and ADR-018's security rules remain
-requirements to validate.
+The headless probe uses the Windows ConPTY OS API, .NET 10 and PowerShell 7.
+The disposable visual candidate uses xterm.js 6.0.0 and its fit addon 0.11.0
+(MIT) plus the Microsoft.Web.WebView2 SDK 1.0.4402.50 (BSD 3-Clause package
+licence). The WebView2 Runtime has separate Microsoft terms and lifecycle.
+These are test candidates, not an accepted product renderer. See the visual
+prototype README for details. Record the owner's Windows, PowerShell, renderer
+runtime and screen-reader versions before choosing an application design.
+ADR-010 remains a candidate; ADR-013's separate processes and ADR-018's
+security rules remain requirements to validate.
 
 ## Decision gate
 
@@ -49,5 +52,6 @@ Do not implement the application terminal until issue #11's behavior matrix has
 passing evidence on a suitable interactive Windows environment. A hosted Actions
 run alone cannot close this gate. The owner will run desktop checks on their own
 PC. `PC-VALIDATION.md` and `Run-On-My-PC.ps1` prepare the repeatable local
-ConPTY check; a separate disposable WPF renderer prototype is still required
-for the visual and native authentication checks.
+ConPTY check. The disposable WPF renderer candidate is ready for a local
+visual test but has not run on the owner's PC. Native authentication requires
+a separately approved disposable account and test plan.

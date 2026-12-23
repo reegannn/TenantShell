@@ -1,0 +1,39 @@
+# TS-SPIKE-001 disposable WPF renderer candidate
+
+This is an isolated visual test harness for the terminal spike, **not** a
+TenantShell application feature or an accepted renderer architecture. It hosts
+the existing ConPTY PowerShell process in a WPF WebView2 control using xterm.js.
+It has no tenant, customer, managed-command or credential handling. Do not use
+real customer sessions or secrets in it.
+
+On the owner's Windows 10/11 PC, install the .NET 10 SDK, PowerShell 7 and the
+Microsoft Edge WebView2 Runtime. From the PR #51 checkout:
+
+```powershell
+dotnet run --project spikes/TerminalVisualSpike/TerminalVisualSpike.csproj --configuration Release
+```
+
+The local renderer HTML and JavaScript are bundled in `Assets/`; it does not
+load a CDN. The WebView2 user-data folder is created under the local temporary
+directory as `TenantShell-TerminalVisualSpike-WebView2`. Delete that folder
+after testing if desired. Closing the window disposes the ConPTY process.
+
+Follow [`../TerminalSpike/PC-VALIDATION.md`](../TerminalSpike/PC-VALIDATION.md)
+and report pass/fail and sanitized screenshots. A green Windows Actions build
+only proves compilation; the visual behavior must be assessed on the owner's
+interactive desktop. Native authentication still requires a separately
+approved disposable test account and an explicit test plan.
+
+## Candidate dependencies
+
+| Component | Version | Licence and role |
+| --- | --- | --- |
+| Windows ConPTY | Windows OS API | Pseudoconsole and process I/O; no extra package |
+| `@xterm/xterm` | 6.0.0 | MIT; bundled renderer JS and CSS |
+| `@xterm/addon-fit` | 0.11.0 | MIT; bundled resize support |
+| `Microsoft.Web.WebView2` SDK | 1.0.4402.50 | BSD 3-Clause package licence; WPF host bridge |
+| Microsoft Edge WebView2 Runtime | Installed on test PC | Separate Microsoft runtime terms and support lifecycle must be reviewed before adopting this design |
+
+The xterm licence notices are bundled beside their assets. Versions were
+read from npm and NuGet package metadata on 2026-12-23. This table records a
+test candidate, not an approval for production use.
