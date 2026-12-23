@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/TenantShell.Core/TenantShell.Core.csproj" />
+  <Project Path="src/TenantShell.App/TenantShell.App.csproj" />
+</Solution>
