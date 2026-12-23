@@ -97,8 +97,10 @@ internal sealed class PseudoConsoleProcess : IDisposable
     private readonly MemoryStream _output = new();
     private readonly byte[] _buffer = new byte[8192];
     private IntPtr _pseudoConsole;
+    private IntPtr _inputReader;
     private IntPtr _inputWriter;
     private IntPtr _outputReader;
+    private IntPtr _outputWriter;
     private IntPtr _process;
     private IntPtr _thread;
     private IntPtr _attributes;
@@ -106,13 +108,11 @@ internal sealed class PseudoConsoleProcess : IDisposable
 
     public PseudoConsoleProcess(short columns, short rows, string? shellPath = null, string? arguments = null)
     {
-        IntPtr inputReader = IntPtr.Zero;
-        IntPtr outputWriter = IntPtr.Zero;
         try
         {
-            Check(Native.CreatePipe(out inputReader, out _inputWriter, IntPtr.Zero, 0), "CreatePipe input");
-            Check(Native.CreatePipe(out _outputReader, out outputWriter, IntPtr.Zero, 0), "CreatePipe output");
-            int result = Native.CreatePseudoConsole(new Coord(columns, rows), inputReader, outputWriter, 0, out _pseudoConsole);
+            Check(Native.CreatePipe(out _inputReader, out _inputWriter, IntPtr.Zero, 0), "CreatePipe input");
+            Check(Native.CreatePipe(out _outputReader, out _outputWriter, IntPtr.Zero, 0), "CreatePipe output");
+            int result = Native.CreatePseudoConsole(new Coord(columns, rows), _inputReader, _outputWriter, 0, out _pseudoConsole);
             if (result != 0)
                 throw new Win32Exception(result, $"CreatePseudoConsole HRESULT 0x{result:X8}");
 
@@ -142,11 +142,6 @@ internal sealed class PseudoConsoleProcess : IDisposable
         {
             Dispose();
             throw;
-        }
-        finally
-        {
-            Close(ref inputReader);
-            Close(ref outputWriter);
         }
     }
 
@@ -248,7 +243,9 @@ internal sealed class PseudoConsoleProcess : IDisposable
             _attributes = IntPtr.Zero;
         }
         Close(ref _inputWriter);
+        Close(ref _inputReader);
         Close(ref _outputReader);
+        Close(ref _outputWriter);
         _output.Dispose();
     }
 }
