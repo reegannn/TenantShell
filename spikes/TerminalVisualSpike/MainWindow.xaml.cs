@@ -64,7 +64,7 @@ public partial class MainWindow : Window
 
     private void OnMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
     {
-        if (_shell is null || !string.Equals(e.Source, PageUrl, StringComparison.OrdinalIgnoreCase))
+        if (!string.Equals(e.Source, PageUrl, StringComparison.OrdinalIgnoreCase))
             return;
         try
         {
@@ -76,7 +76,7 @@ public partial class MainWindow : Window
             {
                 case "input":
                     var data = root.GetProperty("data").GetString();
-                    if (data is { Length: > 0 and <= 8192 })
+                    if (_shell is not null && data is { Length: > 0 and <= 8192 })
                         _shell.Send(data);
                     break;
                 case "resize":
@@ -86,7 +86,7 @@ public partial class MainWindow : Window
                     {
                         _columns = (short)columns;
                         _rows = (short)rows;
-                        _shell.Resize(_columns, _rows);
+                        _shell?.Resize(_columns, _rows);
                     }
                     break;
             }
