@@ -94,6 +94,7 @@ catch (Exception error)
 internal sealed class PseudoConsoleProcess : IDisposable
 {
     private const uint ExtendedStartupInfoPresent = 0x00080000;
+    private const uint DetachedProcess = 0x00000008;
     private const uint ProcThreadAttributePseudoConsole = 0x00020016;
     private readonly MemoryStream _output = new();
     private readonly byte[] _buffer = new byte[8192];
@@ -135,7 +136,7 @@ internal sealed class PseudoConsoleProcess : IDisposable
                 throw new FileNotFoundException("Shell executable was not found; set TS_SPIKE_PWSH_PATH for PowerShell 7.", pwsh);
             var command = new StringBuilder($"\"{pwsh}\" {arguments ?? "-NoLogo -NoProfile -NoExit"}");
             Check(Native.CreateProcessW(pwsh, command, IntPtr.Zero, IntPtr.Zero, false,
-                ExtendedStartupInfoPresent, IntPtr.Zero, null, ref startup, out var info), "CreateProcessW pwsh");
+                ExtendedStartupInfoPresent | DetachedProcess, IntPtr.Zero, null, ref startup, out var info), "CreateProcessW shell");
             _process = info.Process;
             _thread = info.Thread;
         }
