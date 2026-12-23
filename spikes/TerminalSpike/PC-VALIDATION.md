@@ -15,8 +15,14 @@ root:
 ```powershell
 git fetch origin
 git switch feature/TS-SPIKE-001
+git pull --ff-only origin feature/TS-SPIKE-001
+git rev-parse --short HEAD
 pwsh -NoProfile -File .\spikes\TerminalSpike\Run-On-My-PC.ps1
 ```
+
+Close any earlier visual probe window before pulling and reopen it after the
+update. Record the short Git revision with results; an already checked-out
+branch does not update from `git fetch` alone.
 
 The script writes a timestamped text file under
 `spikes/TerminalSpike/local-results/`, which Git ignores. A successful run exits
