@@ -25,6 +25,17 @@
       (_, index) => terminal.buffer.active.getLine(index)?.translateToString() ?? ''
     ).join('\n');
     window.terminalSize = () => ({ cols: terminal.cols, rows: terminal.rows });
+    window.accessibilityState = () => {
+      const tree = document.querySelector('.xterm-accessibility');
+      const live = tree?.querySelector('.live-region');
+      return {
+        treePresent: !!tree,
+        ariaLive: live?.getAttribute('aria-live') ?? null,
+        rowCount: tree?.querySelectorAll('.xterm-accessibility-tree > *').length ?? 0,
+        liveContainsMarker: live?.textContent?.includes('TS_VISUAL_READY') ?? false,
+        focusInTerminal: document.getElementById('terminal').contains(document.activeElement)
+      };
+    };
     terminal.onData(data => chrome.webview.postMessage({ kind: 'input', data }));
     function resize() {
       fit.fit();

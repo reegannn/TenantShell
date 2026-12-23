@@ -116,6 +116,17 @@ public partial class MainWindow : Window
                 throw new TimeoutException("PowerShell output did not reach the xterm.js buffer within 10 seconds.");
             RecordSmoke("wpf_webview_conpty_roundtrip=pass");
 
+            var accessibility = await TerminalView.CoreWebView2.ExecuteScriptAsync("window.accessibilityState()");
+            RecordSmoke($"accessibility_state={accessibility}");
+            using (var state = JsonDocument.Parse(accessibility))
+            {
+                if (!state.RootElement.GetProperty("treePresent").GetBoolean()
+                    || state.RootElement.GetProperty("ariaLive").GetString() != "assertive"
+                    || state.RootElement.GetProperty("rowCount").GetInt32() == 0)
+                    throw new InvalidOperationException("xterm.js accessibility DOM was not created.");
+            }
+            RecordSmoke("accessibility_dom=pass");
+
             Width += 200;
             await Task.Delay(500);
             var resized = await TerminalView.CoreWebView2.ExecuteScriptAsync("window.terminalSize()");

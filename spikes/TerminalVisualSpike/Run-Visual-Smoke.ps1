@@ -23,7 +23,7 @@ try {
     if (Test-Path $log) { Get-Content $log }
     if ($process.ExitCode -ne 0) { throw "WPF visual probe exited with code $($process.ExitCode)." }
     $result = Get-Content $log -Raw
-    foreach ($marker in @('wpf_webview_conpty_roundtrip=pass', 'wpf_resize=pass', 'window_close_cleanup=pass')) {
+    foreach ($marker in @('wpf_webview_conpty_roundtrip=pass', 'accessibility_dom=pass', 'wpf_resize=pass', 'window_close_cleanup=pass')) {
         if (!$result.Contains($marker)) { throw "WPF visual probe did not report $marker" }
     }
     Write-Host "WPF visual smoke passed. Result: $log"
