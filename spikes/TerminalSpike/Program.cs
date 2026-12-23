@@ -15,7 +15,7 @@ try
 {
     var commandPrompt = Environment.GetEnvironmentVariable("ComSpec")
         ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "cmd.exe");
-    using (var control = new PseudoConsoleProcess(80, 25, commandPrompt, "/Q"))
+    using (var control = new PseudoConsoleProcess(80, 25, commandPrompt, "/Q /K"))
     {
         control.Send("echo TS_CMD_READY\r");
         control.Expect("TS_CMD_READY\r\n", TimeSpan.FromSeconds(20));
@@ -176,7 +176,8 @@ internal sealed class PseudoConsoleProcess : IDisposable
             Thread.Sleep(20);
         }
         var exited = Native.WaitForSingleObject(_process, 0) == 0;
-        throw new TimeoutException($"Did not observe terminal pattern {pattern} within {timeout.TotalSeconds} seconds. Process exited: {exited}. Bytes captured: {_output.Length}. Captured tail: {Tail()}");
+        var exitCode = exited && Native.GetExitCodeProcess(_process, out var code) ? code.ToString() : "unknown";
+        throw new TimeoutException($"Did not observe terminal pattern {pattern} within {timeout.TotalSeconds} seconds. Process exited: {exited}; exit code: {exitCode}. Bytes captured: {_output.Length}. Captured tail: {Tail()}");
     }
 
     public void ExpectExit(TimeSpan timeout)
@@ -325,6 +326,9 @@ internal static class Native
 
     [DllImport("kernel32.dll", SetLastError = true)]
     internal static extern bool TerminateProcess(IntPtr process, uint exitCode);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    internal static extern bool GetExitCodeProcess(IntPtr process, out uint exitCode);
 
     [DllImport("kernel32.dll", SetLastError = true)]
     internal static extern bool CloseHandle(IntPtr handle);
