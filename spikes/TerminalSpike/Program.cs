@@ -121,8 +121,12 @@ internal sealed class PseudoConsoleProcess : IDisposable
                 StartupInfo = new StartupInfo { Size = Marshal.SizeOf<StartupInfoEx>() },
                 AttributeList = _attributes
             };
-            var command = new StringBuilder("pwsh.exe -NoLogo -NoProfile -NoExit");
-            Check(Native.CreateProcessW(null, command, IntPtr.Zero, IntPtr.Zero, false,
+            var pwsh = Environment.GetEnvironmentVariable("TS_SPIKE_PWSH_PATH")
+                ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "PowerShell", "7", "pwsh.exe");
+            if (!File.Exists(pwsh))
+                throw new FileNotFoundException("Set TS_SPIKE_PWSH_PATH to the installed PowerShell 7 executable.", pwsh);
+            var command = new StringBuilder($"\"{pwsh}\" -NoLogo -NoProfile -NoExit");
+            Check(Native.CreateProcessW(pwsh, command, IntPtr.Zero, IntPtr.Zero, false,
                 ExtendedStartupInfoPresent, IntPtr.Zero, null, ref startup, out var info), "CreateProcessW pwsh");
             _process = info.Process;
             _thread = info.Thread;
@@ -200,7 +204,10 @@ internal sealed class PseudoConsoleProcess : IDisposable
     private static void Check(bool success, string operation)
     {
         if (!success)
-            throw new Win32Exception(Marshal.GetLastWin32Error(), operation);
+        {
+            var code = Marshal.GetLastWin32Error();
+            throw new Win32Exception(code, $"{operation} failed with Win32 error {code}");
+        }
     }
 
     private static void Close(ref IntPtr handle)

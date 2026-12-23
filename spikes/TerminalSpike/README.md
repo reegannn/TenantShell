@@ -4,7 +4,7 @@ This disposable console program tests whether a genuine interactive `pwsh` proce
 
 The Windows Actions job reports OS, .NET and PowerShell versions and tests two independent PowerShell processes, interactive I/O, PSReadLine load, Unicode and ANSI/VT output, a native `Read-Host` prompt, resize, Ctrl+C and process cleanup. A failed check exits nonzero. Output contains only generated probe markers and process IDs; no tenant connection or credentials are used.
 
-Run on Windows with the .NET 10 SDK and `pwsh` on `PATH`:
+Run on Windows with the .NET 10 SDK and PowerShell 7 installed at its standard path. Set `TS_SPIKE_PWSH_PATH` for a different installation:
 
 ```powershell
 dotnet run --project spikes/TerminalSpike/TerminalSpike.csproj --configuration Release
