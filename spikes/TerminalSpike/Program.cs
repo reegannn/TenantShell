@@ -92,7 +92,6 @@ internal sealed class PseudoConsoleProcess : IDisposable
     private IntPtr _process;
     private IntPtr _thread;
     private IntPtr _attributes;
-    private IntPtr _attributeValue;
     private bool _exited;
 
     public PseudoConsoleProcess(short columns, short rows)
@@ -111,10 +110,8 @@ internal sealed class PseudoConsoleProcess : IDisposable
             Native.InitializeProcThreadAttributeList(IntPtr.Zero, 1, 0, ref size);
             _attributes = Marshal.AllocHGlobal(size);
             Check(Native.InitializeProcThreadAttributeList(_attributes, 1, 0, ref size), "InitializeProcThreadAttributeList");
-            _attributeValue = Marshal.AllocHGlobal(IntPtr.Size);
-            Marshal.WriteIntPtr(_attributeValue, _pseudoConsole);
             Check(Native.UpdateProcThreadAttribute(_attributes, 0, (nint)ProcThreadAttributePseudoConsole,
-                _attributeValue, (nint)IntPtr.Size, IntPtr.Zero, IntPtr.Zero), "UpdateProcThreadAttribute");
+                _pseudoConsole, (nint)IntPtr.Size, IntPtr.Zero, IntPtr.Zero), "UpdateProcThreadAttribute");
 
             var startup = new StartupInfoEx
             {
@@ -238,11 +235,6 @@ internal sealed class PseudoConsoleProcess : IDisposable
             Native.DeleteProcThreadAttributeList(_attributes);
             Marshal.FreeHGlobal(_attributes);
             _attributes = IntPtr.Zero;
-        }
-        if (_attributeValue != IntPtr.Zero)
-        {
-            Marshal.FreeHGlobal(_attributeValue);
-            _attributeValue = IntPtr.Zero;
         }
         Close(ref _inputWriter);
         Close(ref _outputReader);
