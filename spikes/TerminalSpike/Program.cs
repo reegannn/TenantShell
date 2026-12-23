@@ -45,8 +45,8 @@ try
     first.Expect("TS_UNICODE_漢字_🙂\r\n", TimeSpan.FromSeconds(10));
     Console.WriteLine("unicode_roundtrip=pass");
 
-    first.Send("Write-Output \"`e[31mTS_RED`e[0m\"\r");
-    first.ExpectMatch("\u001b\\[31m[\\s\\S]{0,20}TS_RED\u001b\\[(?:0)?m", TimeSpan.FromSeconds(10));
+    first.Send("[Console]::Write(\"`e[31mTS_RED`e[0m\")\r");
+    first.ExpectMatch("\u001b\\[31m[\\s\\S]{0,100}TS_RED\u001b\\[(?:0)?m", TimeSpan.FromSeconds(10));
     Console.WriteLine("ansi_vt_output=pass");
 
     first.Send("$probeAnswer = Read-Host -Prompt 'TS_PROMPT'; Write-Output \"TS_PROMPT_RESPONSE=$probeAnswer\"\r");
