@@ -1,0 +1,13 @@
+# TS-SPIKE-001 — ConPTY process probe
+
+This disposable console program tests whether a genuine interactive `pwsh` process can be hosted through the Windows ConPTY API. It is **not** the application terminal implementation or a renderer. The probe uses only Windows API P/Invoke and .NET; it adds no third-party terminal dependency.
+
+The Windows Actions job reports OS, .NET and PowerShell versions and tests two independent PowerShell processes, interactive I/O, PSReadLine load, Unicode and ANSI/VT output, a native `Read-Host` prompt, resize, Ctrl+C and process cleanup. A failed check exits nonzero. Output contains only generated probe markers and process IDs; no tenant connection or credentials are used.
+
+Run on Windows with the .NET 10 SDK and `pwsh` on `PATH`:
+
+```powershell
+dotnet run --project spikes/TerminalSpike/TerminalSpike.csproj --configuration Release
+```
+
+Passing this headless probe does not prove WPF hosting, keyboard focus, ANSI rendering fidelity, native authentication windows or accessible terminal behavior. Those need an interactive Windows desktop. Do not treat a console textbox as a terminal substitute. Record measured results and dependency licenses before selecting a renderer or implementation architecture.
