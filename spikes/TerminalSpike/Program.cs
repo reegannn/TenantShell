@@ -92,15 +92,16 @@ try
     return 0;
 }
 
-static void CheckFreeConsole()
-{
-    if (!Native.FreeConsole())
-        throw new Win32Exception(Marshal.GetLastWin32Error(), "FreeConsole failed");
-}
 catch (Exception error)
 {
     Console.Error.WriteLine($"ConPTY probe failed: {error.GetType().Name}: {error.Message}");
     return 1;
+}
+
+static void CheckFreeConsole()
+{
+    if (!Native.FreeConsole())
+        throw new Win32Exception(Marshal.GetLastWin32Error(), "FreeConsole failed");
 }
 
 internal sealed class PseudoConsoleProcess : IDisposable

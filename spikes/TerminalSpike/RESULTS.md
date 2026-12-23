@@ -1,0 +1,43 @@
+# TS-SPIKE-001: terminal probe evidence
+
+Status: **in progress**. This disposable probe does not validate the proposed
+terminal architecture or satisfy issue #11's acceptance criteria.
+
+## Environment and evidence
+
+- GitHub hosted `windows-2025-vs2026` runner, Windows Server 2025, OS build
+  10.0.26100, .NET SDK 10.0.405, and PowerShell 7.6.11 installed at
+  `C:\Program Files\PowerShell\7\pwsh.exe`.
+- [First successful process creation, but missing terminal output](https://github.com/reegannn/TenantShell/actions/runs/51211280210): `cmd.exe` printed `TS_BOOT` in the Actions job log while the ConPTY output pipe captured only startup/title control sequences. The child exited with code 0.
+- [Detached child experiment](https://github.com/reegannn/TenantShell/actions/runs/51211580634): `cmd.exe` exited with code 1; the ConPTY output pipe captured zero bytes. This does not prove a ConPTY limitation, since the launch conditions changed.
+- The current branch experiments with detaching the probe itself from the hosted runner's console. Its result must be recorded before drawing a conclusion.
+
+The GitHub Actions runner is a headless Windows environment. These runs can
+exercise process and pipe behavior, but cannot establish interactive WPF
+rendering, focus, keyboard behavior, accessibility, or native authentication.
+
+## Validation matrix
+
+| Behavior | Current result | Required next evidence |
+| --- | --- | --- |
+| CreatePseudoConsole and CreateProcessW | Both APIs returned success in the non-detached launch | Confirm child I/O actually flows through ConPTY pipes |
+| Interactive PowerShell input/output, PSReadLine, Unicode, VT/ANSI, prompt, resize, Ctrl+C | Not reached because the control shell output was not captured | Run the probe end to end on a Windows environment with a reliable console attachment |
+| Independent processes and cleanup | Not reached | Verify two PIDs, interrupt/exit, and no surviving child processes |
+| WPF host and renderer | Not tested | Integrate a disposable visual prototype on a Windows desktop; test focus, resize, rendering, keyboard input, DPI, Unicode and screen readers |
+| Native authentication | Not tested | Test representative approved local auth prompts on a suitable Windows desktop without real tenant credentials |
+
+## Version and licensing decisions
+
+The probe uses the Windows ConPTY OS API, .NET 10 and PowerShell 7. No terminal
+renderer dependency has been selected or licensed yet. Record the exact
+PowerShell and Windows desktop versions and review any renderer's license and
+maintenance status before choosing the application design. ADR-010 remains a
+candidate; ADR-013's separate processes and ADR-018's security rules remain
+requirements to validate.
+
+## Decision gate
+
+Do not implement the application terminal until issue #11's behavior matrix has
+passing evidence on a suitable interactive Windows environment. A hosted Actions
+run alone cannot close this gate. The project owner must provide access to a
+Windows desktop or VM for visual and native authentication checks.
