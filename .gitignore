@@ -5,3 +5,4 @@ __pycache__/
 .vs/
 *.user
 spikes/TerminalSpike/local-results/
+spikes/TerminalVisualSpike/local-results/

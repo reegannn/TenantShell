@@ -21,6 +21,8 @@ internal sealed class PseudoConsoleProcess : IDisposable
     private IntPtr _attributes;
     private bool _exited;
 
+    public int ProcessId { get; private set; }
+
     public PseudoConsoleProcess(short columns, short rows, string? shellPath = null, string? arguments = null)
     {
         try
@@ -71,6 +73,7 @@ internal sealed class PseudoConsoleProcess : IDisposable
             }
             _process = info.Process;
             _thread = info.Thread;
+            ProcessId = info.ProcessId;
         }
         catch
         {

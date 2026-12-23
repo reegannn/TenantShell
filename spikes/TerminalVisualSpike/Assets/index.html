@@ -20,6 +20,11 @@
     terminal.loadAddon(fit);
     terminal.open(document.getElementById('terminal'));
     window.terminalWrite = text => terminal.write(text);
+    window.terminalText = () => Array.from(
+      { length: terminal.buffer.active.length },
+      (_, index) => terminal.buffer.active.getLine(index)?.translateToString() ?? ''
+    ).join('\n');
+    window.terminalSize = () => ({ cols: terminal.cols, rows: terminal.rows });
     terminal.onData(data => chrome.webview.postMessage({ kind: 'input', data }));
     function resize() {
       fit.fit();

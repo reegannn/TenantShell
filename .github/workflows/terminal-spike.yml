@@ -7,6 +7,11 @@ on:
       - 'spikes/TerminalVisualSpike/**'
       - '.github/workflows/terminal-spike.yml'
   workflow_dispatch:
+    inputs:
+      visual_smoke:
+        description: Launch the disposable WPF window for an automated runner smoke test
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -40,3 +45,7 @@ jobs:
           foreach ($asset in @('index.html', 'vendor/xterm/xterm.js', 'vendor/xterm/xterm.css', 'vendor/addon-fit/addon-fit.js')) {
             if (!(Test-Path (Join-Path $root $asset))) { throw "Missing renderer asset: $asset" }
           }
+      - name: Run optional WPF visual bridge smoke test
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.visual_smoke }}
+        shell: pwsh
+        run: pwsh -NoProfile -File .\spikes\TerminalVisualSpike\Run-Visual-Smoke.ps1

@@ -1,4 +1,5 @@
 using System.IO;
+using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 using System.Windows;
@@ -14,8 +15,17 @@ public partial class MainWindow : Window
     private Task? _outputPump;
     private short _columns = 80;
     private short _rows = 25;
+    private readonly string? _smokeResultPath;
+    private bool _smokeFinished;
 
-    public MainWindow() => InitializeComponent();
+    public MainWindow()
+    {
+        InitializeComponent();
+        var arguments = Environment.GetCommandLineArgs();
+        var resultArgument = Array.IndexOf(arguments, "--smoke-result");
+        if (resultArgument >= 0 && resultArgument + 1 < arguments.Length)
+            _smokeResultPath = arguments[resultArgument + 1];
+    }
 
     private async void Window_Loaded(object sender, RoutedEventArgs e)
     {
@@ -36,11 +46,16 @@ public partial class MainWindow : Window
                     args.Cancel = true;
             };
             TerminalView.CoreWebView2.WebMessageReceived += OnMessage;
-            TerminalView.NavigationCompleted += (_, args) =>
+            TerminalView.NavigationCompleted += async (_, args) =>
             {
                 if (!args.IsSuccess || _shutdown.IsCancellationRequested)
                 {
                     Status.Text = $"Renderer navigation failed: {args.WebErrorStatus}";
+                    if (_smokeResultPath is not null)
+                    {
+                        RecordSmoke(Status.Text);
+                        await FinishSmokeAsync(1);
+                    }
                     return;
                 }
                 try
@@ -48,10 +63,17 @@ public partial class MainWindow : Window
                     _shell = new PseudoConsoleProcess(_columns, _rows);
                     _outputPump = Task.Run(() => PumpOutput(_shutdown.Token));
                     Status.Text = "PowerShell local session · disposable visual probe · no tenant sign-in";
+                    if (_smokeResultPath is not null)
+                        await RunSmokeAsync();
                 }
                 catch (Exception error)
                 {
                     Status.Text = $"Shell launch failed: {error.Message}";
+                    if (_smokeResultPath is not null)
+                    {
+                        RecordSmoke(Status.Text);
+                        await FinishSmokeAsync(1);
+                    }
                 }
             };
             TerminalView.CoreWebView2.Navigate(PageUrl);
@@ -59,7 +81,92 @@ public partial class MainWindow : Window
         catch (Exception error)
         {
             Status.Text = $"WebView2 startup failed: {error.Message}";
+            if (_smokeResultPath is not null)
+            {
+                RecordSmoke(Status.Text);
+                await FinishSmokeAsync(1);
+            }
         }
+    }
+
+    private async Task RunSmokeAsync()
+    {
+        try
+        {
+            RecordSmoke($"shell_pid={_shell!.ProcessId}");
+            var initialSize = await TerminalView.CoreWebView2.ExecuteScriptAsync("window.terminalSize()");
+            RecordSmoke($"initial_size={initialSize}");
+
+            var input = JsonSerializer.Serialize(new { kind = "input", data = "Write-Output ('TS_' + 'VISUAL_READY')\r" });
+            await TerminalView.CoreWebView2.ExecuteScriptAsync($"chrome.webview.postMessage({input});");
+            var observed = false;
+            for (var attempt = 0; attempt < 100; attempt++)
+            {
+                await Task.Delay(100);
+                var result = await TerminalView.CoreWebView2.ExecuteScriptAsync("window.terminalText()");
+                if (JsonSerializer.Deserialize<string>(result)?.Contains("TS_VISUAL_READY", StringComparison.Ordinal) == true)
+                {
+                    observed = true;
+                    break;
+                }
+            }
+            if (!observed)
+                throw new TimeoutException("PowerShell output did not reach the xterm.js buffer within 10 seconds.");
+            RecordSmoke("wpf_webview_conpty_roundtrip=pass");
+
+            Width += 200;
+            await Task.Delay(500);
+            var resized = await TerminalView.CoreWebView2.ExecuteScriptAsync("window.terminalSize()");
+            RecordSmoke($"resized_size={resized}");
+            if (resized == initialSize)
+                throw new InvalidOperationException("The xterm.js dimensions did not change after resizing the WPF window.");
+            RecordSmoke("wpf_resize=pass");
+            await FinishSmokeAsync(0);
+        }
+        catch (Exception error)
+        {
+            RecordSmoke($"visual_smoke_failed={error.GetType().Name}: {error.Message}");
+            await FinishSmokeAsync(1);
+        }
+    }
+
+    private void RecordSmoke(string message)
+    {
+        if (_smokeResultPath is not null)
+            File.AppendAllText(_smokeResultPath, message + Environment.NewLine);
+    }
+
+    private async Task FinishSmokeAsync(int code)
+    {
+        if (_smokeFinished)
+            return;
+        _smokeFinished = true;
+        _shutdown.Cancel();
+        if (_outputPump is not null)
+            await _outputPump;
+        var pid = _shell?.ProcessId ?? 0;
+        _shell?.Dispose();
+        if (pid != 0)
+        {
+            try
+            {
+                using var process = Process.GetProcessById(pid);
+                if (!process.HasExited)
+                {
+                    RecordSmoke("child_cleanup=fail");
+                    code = 1;
+                }
+                else
+                    RecordSmoke("child_cleanup=pass");
+            }
+            catch (ArgumentException)
+            {
+                RecordSmoke("child_cleanup=pass");
+            }
+        }
+        _shutdown.Dispose();
+        RecordSmoke($"visual_smoke_exit={code}");
+        Application.Current.Shutdown(code);
     }
 
     private void OnMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
@@ -137,6 +244,8 @@ public partial class MainWindow : Window
 
     private async void Window_Closed(object? sender, EventArgs e)
     {
+        if (_smokeFinished)
+            return;
         _shutdown.Cancel();
         if (_outputPump is not null)
             await _outputPump;

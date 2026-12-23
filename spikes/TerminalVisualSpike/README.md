@@ -18,6 +18,13 @@ load a CDN. The WebView2 user-data folder is created under the local temporary
 directory as `TenantShell-TerminalVisualSpike-WebView2`. Delete that folder
 after testing if desired. Closing the window disposes the ConPTY process.
 
+`Run-Visual-Smoke.ps1` is an optional automated smoke test. After building the
+project, it launches the window, checks a generated PowerShell marker reached
+the xterm.js buffer, resizes the WPF window and checks child process cleanup.
+It writes a log under the ignored `local-results/` directory. The smoke test
+can also be dispatched in the `Terminal spike probe` Actions workflow. A pass
+does not prove visual fidelity, keyboard or screen reader usability.
+
 Follow [`../TerminalSpike/PC-VALIDATION.md`](../TerminalSpike/PC-VALIDATION.md)
 and report pass/fail and sanitized screenshots. A green Windows Actions build
 only proves compilation; the visual behavior must be assessed on the owner's
