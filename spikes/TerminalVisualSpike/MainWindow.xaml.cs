@@ -116,7 +116,15 @@ public partial class MainWindow : Window
                 throw new TimeoutException("PowerShell output did not reach the xterm.js buffer within 10 seconds.");
             RecordSmoke("wpf_webview_conpty_roundtrip=pass");
 
-            var accessibility = await TerminalView.CoreWebView2.ExecuteScriptAsync("window.accessibilityState()");
+            string accessibility = string.Empty;
+            for (var attempt = 0; attempt < 20; attempt++)
+            {
+                accessibility = await TerminalView.CoreWebView2.ExecuteScriptAsync("window.accessibilityState()");
+                using var latest = JsonDocument.Parse(accessibility);
+                if (latest.RootElement.GetProperty("liveContainsMarker").GetBoolean())
+                    break;
+                await Task.Delay(100);
+            }
             RecordSmoke($"accessibility_state={accessibility}");
             using (var state = JsonDocument.Parse(accessibility))
             {
