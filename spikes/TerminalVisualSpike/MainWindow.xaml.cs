@@ -91,7 +91,7 @@ public partial class MainWindow : Window
                     break;
             }
         }
-        catch (Exception error) when (error is JsonException or IOException or System.ComponentModel.Win32Exception)
+        catch (Exception error)
         {
             Status.Text = $"Terminal I/O failed: {error.Message}";
         }
@@ -115,11 +115,11 @@ public partial class MainWindow : Window
                 if (count == 0)
                     continue;
                 var script = $"window.terminalWrite({JsonSerializer.Serialize(new string(chars, 0, count))});";
-                Dispatcher.BeginInvoke(new Action(() =>
-                {
-                    if (!_shutdown.IsCancellationRequested && TerminalView.CoreWebView2 is not null)
-                        _ = TerminalView.CoreWebView2.ExecuteScriptAsync(script);
-                }));
+                var render = await Dispatcher.InvokeAsync(() =>
+                    _shutdown.IsCancellationRequested || TerminalView.CoreWebView2 is null
+                        ? Task.FromResult(string.Empty)
+                        : TerminalView.CoreWebView2.ExecuteScriptAsync(script));
+                await render;
             }
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
@@ -131,14 +131,15 @@ public partial class MainWindow : Window
         }
         catch (Exception error)
         {
-            Dispatcher.BeginInvoke(new Action(() => Status.Text = $"Terminal output failed: {error.Message}"));
+            await Dispatcher.InvokeAsync(() => Status.Text = $"Terminal output failed: {error.Message}");
         }
     }
 
-    private void Window_Closed(object? sender, EventArgs e)
+    private async void Window_Closed(object? sender, EventArgs e)
     {
         _shutdown.Cancel();
-        _outputPump?.Wait(TimeSpan.FromSeconds(1));
+        if (_outputPump is not null)
+            await _outputPump;
         _shell?.Dispose();
         _shutdown.Dispose();
     }
