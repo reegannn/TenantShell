@@ -4,3 +4,5 @@ __pycache__/
 **/obj/
 .vs/
 *.user
+spikes/TerminalSpike/local-results/
+spikes/TerminalVisualSpike/local-results/

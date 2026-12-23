@@ -1,0 +1,54 @@
+name: Terminal spike probe
+
+on:
+  pull_request:
+    paths:
+      - 'spikes/TerminalSpike/**'
+      - 'spikes/TerminalVisualSpike/**'
+      - '.github/workflows/terminal-spike.yml'
+  workflow_dispatch:
+    inputs:
+      visual_smoke:
+        description: Launch the disposable WPF window for an automated runner smoke test
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  conpty:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          dotnet-version: 10.0.x
+      - name: Record environment versions
+        shell: pwsh
+        run: |
+          dotnet --version
+          $PSVersionTable | Format-Table -AutoSize
+          [Environment]::OSVersion.VersionString
+      - name: Run isolated ConPTY probe through PC script
+        shell: pwsh
+        run: pwsh -NoProfile -File .\spikes\TerminalSpike\Run-On-My-PC.ps1
+      - name: Compile cancellation-only native dialog probe
+        shell: pwsh
+        run: pwsh -NoProfile -File .\spikes\TerminalSpike\Show-Windows-Credential-Dialog.ps1 -CompileOnly
+      - name: Build disposable WPF renderer prototype
+        run: dotnet build spikes/TerminalVisualSpike/TerminalVisualSpike.csproj --configuration Release
+      - name: Verify bundled renderer assets
+        shell: pwsh
+        run: |
+          $root = 'spikes/TerminalVisualSpike/bin/Release/net10.0-windows/Assets'
+          foreach ($asset in @('index.html', 'vendor/xterm/xterm.js', 'vendor/xterm/xterm.css', 'vendor/addon-fit/addon-fit.js')) {
+            if (!(Test-Path (Join-Path $root $asset))) { throw "Missing renderer asset: $asset" }
+          }
+      - name: Run optional WPF visual bridge smoke test
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.visual_smoke }}
+        shell: pwsh
+        run: pwsh -NoProfile -File .\spikes\TerminalVisualSpike\Run-Visual-Smoke.ps1
