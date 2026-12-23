@@ -10,7 +10,8 @@ terminal architecture or satisfy issue #11's acceptance criteria.
   `C:\Program Files\PowerShell\7\pwsh.exe`.
 - [First successful process creation, but missing terminal output](https://github.com/reegannn/TenantShell/actions/runs/51211280210): `cmd.exe` printed `TS_BOOT` in the Actions job log while the ConPTY output pipe captured only startup/title control sequences. The child exited with code 0.
 - [Detached child experiment](https://github.com/reegannn/TenantShell/actions/runs/51211580634): `cmd.exe` exited with code 1; the ConPTY output pipe captured zero bytes. This does not prove a ConPTY limitation, since the launch conditions changed.
-- The current branch experiments with detaching the probe itself from the hosted runner's console. Its result must be recorded before drawing a conclusion.
+- [Parent console experiment](https://github.com/reegannn/TenantShell/actions/runs/51212189801): the probe had no parent console (`GetConsoleWindow` was null) both before and after the attempted detach. `TS_BOOT` still appeared in the Actions log, the ConPTY pipe captured only startup/title control sequences, and the child exited with code 0.
+- [Standard handle isolation experiment](https://github.com/reegannn/TenantShell/actions/runs/51212448795): clearing the runner's standard handles only for `CreateProcessW` kept `cmd.exe` alive and delivered `TS_BOOT` through the ConPTY output pipe (187 bytes captured). The first assertion still failed because the output used VT cursor movement rather than a literal CRLF after the marker. This provides initial evidence that the handle inheritance, not the ConPTY API itself, caused the missing output.
 
 The GitHub Actions runner is a headless Windows environment. These runs can
 exercise process and pipe behavior, but cannot establish interactive WPF
@@ -20,7 +21,7 @@ rendering, focus, keyboard behavior, accessibility, or native authentication.
 
 | Behavior | Current result | Required next evidence |
 | --- | --- | --- |
-| CreatePseudoConsole and CreateProcessW | Both APIs returned success in the non-detached launch | Confirm child I/O actually flows through ConPTY pipes |
+| CreatePseudoConsole and CreateProcessW | Both APIs returned success; the isolated-handle launch captured the `cmd.exe` boot marker in the ConPTY pipe | Confirm input and PowerShell behavior end to end |
 | Interactive PowerShell input/output, PSReadLine, Unicode, VT/ANSI, prompt, resize, Ctrl+C | Not reached because the control shell output was not captured | Run the probe end to end on a Windows environment with a reliable console attachment |
 | Independent processes and cleanup | Not reached | Verify two PIDs, interrupt/exit, and no surviving child processes |
 | WPF host and renderer | Not tested | Integrate a disposable visual prototype on a Windows desktop; test focus, resize, rendering, keyboard input, DPI, Unicode and screen readers |
