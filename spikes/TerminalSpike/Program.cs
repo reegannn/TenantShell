@@ -69,9 +69,11 @@ try
     var timer = Stopwatch.StartNew();
     first.Send("Start-Sleep -Seconds 30\r");
     Thread.Sleep(500); // Give the command time to enter execution before interrupting.
+    var interruptOffset = first.Bookmark();
     first.Send(new byte[] { 3 }); // ETX / Ctrl+C through the terminal input pipe.
-    first.Send("Write-Output 'TS_AFTER_CTRL_C'\r");
-    first.Expect("TS_AFTER_CTRL_C\r\n", TimeSpan.FromSeconds(10));
+    first.ExpectMatchFrom(@"PS [^\r\n]*> ", interruptOffset, TimeSpan.FromSeconds(10));
+    first.Send("Write-Output ('TS_AFTER_' + 'CTRL_C')\r");
+    first.Expect("TS_AFTER_CTRL_C", TimeSpan.FromSeconds(10));
     if (timer.Elapsed > TimeSpan.FromSeconds(15))
         throw new InvalidOperationException("Ctrl+C did not cancel the running command promptly.");
     Console.WriteLine($"ctrl_c=pass elapsed_ms={timer.ElapsedMilliseconds}");
@@ -184,13 +186,21 @@ internal sealed class PseudoConsoleProcess : IDisposable
 
     public void Expect(string value, TimeSpan timeout) => ExpectMatch(Regex.Escape(value), timeout);
 
-    public Match ExpectMatch(string pattern, TimeSpan timeout)
+    public long Bookmark()
+    {
+        Drain();
+        return _output.Length;
+    }
+
+    public Match ExpectMatch(string pattern, TimeSpan timeout) => ExpectMatchFrom(pattern, 0, timeout);
+
+    public Match ExpectMatchFrom(string pattern, long offset, TimeSpan timeout)
     {
         var timer = Stopwatch.StartNew();
         while (timer.Elapsed < timeout)
         {
             Drain();
-            var text = Encoding.UTF8.GetString(_output.ToArray());
+            var text = Encoding.UTF8.GetString(_output.ToArray().AsSpan((int)offset));
             var match = Regex.Match(text, pattern, RegexOptions.CultureInvariant);
             if (match.Success)
                 return match;

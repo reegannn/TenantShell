@@ -14,6 +14,7 @@ terminal architecture or satisfy issue #11's acceptance criteria.
 - [Standard handle isolation experiment](https://github.com/reegannn/TenantShell/actions/runs/51212448795): clearing the runner's standard handles only for `CreateProcessW` kept `cmd.exe` alive and delivered `TS_BOOT` through the ConPTY output pipe (187 bytes captured). The first assertion still failed because the output used VT cursor movement rather than a literal CRLF after the marker. This provides initial evidence that the handle inheritance, not the ConPTY API itself, caused the missing output.
 - [Partial PowerShell behavior run](https://github.com/reegannn/TenantShell/actions/runs/51212689799): control shell, interactive input/output, distinct PowerShell process IDs, PSReadLine loading and Unicode output passed. The next assertion rejected a valid ANSI reset sequence (`ESC[m` rather than `ESC[0m`); prompt, resize, Ctrl+C and cleanup were not reached in this run.
 - [ANSI formatting follow-up](https://github.com/reegannn/TenantShell/actions/runs/51212933980): the same checks passed. The captured stream included `ESC[31m`, a line movement, `TS_RED`, and `ESC[m`; the assertion was still too strict about adjacency. It has been relaxed to permit a short VT layout sequence between the color code and output text.
+- [Prompt and resize run](https://github.com/reegannn/TenantShell/actions/runs/51213133876): ANSI/VT output, a `Read-Host` prompt and answer, and a 120-column resize passed in addition to the earlier checks. Ctrl+C returned PowerShell to a prompt, but the follow-up command was sent before the prompt was confirmed and the assertion timed out. The revised probe waits for a fresh prompt after ETX before testing a follow-up command.
 
 The GitHub Actions runner is a headless Windows environment. These runs can
 exercise process and pipe behavior, but cannot establish interactive WPF
@@ -25,7 +26,8 @@ rendering, focus, keyboard behavior, accessibility, or native authentication.
 | --- | --- | --- |
 | CreatePseudoConsole and CreateProcessW | Both APIs returned success; the isolated-handle launch captured the `cmd.exe` boot marker in the ConPTY pipe | Confirm input and PowerShell behavior end to end |
 | Interactive PowerShell input/output, PSReadLine, Unicode | Passed on hosted runner, with PowerShell 7.6.11 | Repeat after correcting the ANSI assertion; verify output is not only input echo |
-| VT/ANSI, prompt, resize, Ctrl+C | Not yet passed; ANSI assertion expected one reset form | Run remaining probe checks and inspect raw VT output |
+| VT/ANSI, prompt, resize | Passed on hosted runner | Repeat in final end-to-end run |
+| Ctrl+C | A prompt reappeared after ETX; follow-up command assertion timed out | Wait for fresh post-interrupt prompt, then test another command |
 | Independent processes and cleanup | Distinct PowerShell PIDs passed; cleanup not reached | Verify interrupt/exit and no surviving child processes |
 | WPF host and renderer | Not tested | Integrate a disposable visual prototype on a Windows desktop; test focus, resize, rendering, keyboard input, DPI, Unicode and screen readers |
 | Native authentication | Not tested | Test representative approved local auth prompts on a suitable Windows desktop without real tenant credentials |
