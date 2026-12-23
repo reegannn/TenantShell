@@ -27,5 +27,6 @@ jobs:
           dotnet --version
           $PSVersionTable | Format-Table -AutoSize
           [Environment]::OSVersion.VersionString
-      - name: Run isolated ConPTY probe
-        run: dotnet run --project spikes/TerminalSpike/TerminalSpike.csproj --configuration Release
+      - name: Run isolated ConPTY probe through PC script
+        shell: pwsh
+        run: pwsh -NoProfile -File .\spikes\TerminalSpike\Run-On-My-PC.ps1

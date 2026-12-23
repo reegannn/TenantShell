@@ -11,3 +11,9 @@ dotnet run --project spikes/TerminalSpike/TerminalSpike.csproj --configuration R
 ```
 
 Passing this headless probe does not prove WPF hosting, keyboard focus, ANSI rendering fidelity, native authentication windows or accessible terminal behavior. Those need an interactive Windows desktop. Do not treat a console textbox as a terminal substitute. Record measured results and dependency licenses before selecting a renderer or implementation architecture.
+
+For the product owner's own Windows PC, use [PC-VALIDATION.md](PC-VALIDATION.md)
+and `Run-On-My-PC.ps1`. The script records local versions and probe output in an
+ignored `local-results/` directory. The checklist separates the checks this
+headless probe can run from the visual host and authentication checks that still
+need a disposable WPF renderer prototype.

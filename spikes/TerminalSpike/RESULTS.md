@@ -1,6 +1,6 @@
 # TS-SPIKE-001: terminal probe evidence
 
-Status: **in progress**. This disposable probe does not validate the proposed
+Status: **blocked pending owner PC validation**. This disposable probe does not validate the proposed
 terminal architecture or satisfy issue #11's acceptance criteria.
 
 ## Environment and evidence
@@ -46,5 +46,7 @@ requirements to validate.
 
 Do not implement the application terminal until issue #11's behavior matrix has
 passing evidence on a suitable interactive Windows environment. A hosted Actions
-run alone cannot close this gate. The project owner must provide access to a
-Windows desktop or VM for visual and native authentication checks.
+run alone cannot close this gate. The owner will run desktop checks on their own
+PC. `PC-VALIDATION.md` and `Run-On-My-PC.ps1` prepare the repeatable local
+ConPTY check; a separate disposable WPF renderer prototype is still required
+for the visual and native authentication checks.
