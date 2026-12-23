@@ -43,6 +43,9 @@ and report pass/fail and sanitized screenshots. A green Windows Actions build
 only proves compilation; the visual behavior must be assessed on the owner's
 interactive desktop. Native authentication still requires a separately
 approved disposable test account and an explicit test plan.
+The [cancellation-only Windows credential dialog probe](../TerminalSpike/PC-VALIDATION.md#native-dialog-appearance-and-focus-without-sign-in)
+can check whether a native dialog appears over this visual candidate and focus
+returns after Cancel. It does not test TenantShell sign-in or any tenant flow.
 
 ## Candidate dependencies
 

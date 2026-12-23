@@ -36,6 +36,9 @@ jobs:
       - name: Run isolated ConPTY probe through PC script
         shell: pwsh
         run: pwsh -NoProfile -File .\spikes\TerminalSpike\Run-On-My-PC.ps1
+      - name: Compile cancellation-only native dialog probe
+        shell: pwsh
+        run: pwsh -NoProfile -File .\spikes\TerminalSpike\Show-Windows-Credential-Dialog.ps1 -CompileOnly
       - name: Build disposable WPF renderer prototype
         run: dotnet build spikes/TerminalVisualSpike/TerminalVisualSpike.csproj --configuration Release
       - name: Verify bundled renderer assets

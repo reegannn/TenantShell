@@ -73,7 +73,7 @@ the recorded PID.
 | Resize and display | Resize window and terminal; test normal and high DPI; record text columns and any clipping |
 | Accessibility | Test keyboard-only use and screen reader output for terminal and status controls |
 | Two sessions and shutdown | Hosted tests confirmed distinct shell PIDs, continued use of a second process, and child exit on WPF window close. On the PC, check window close during a long-running command and focus between two visual windows. |
-| Native authentication | Deferred until an explicitly approved disposable test account and a separate plan are available; then verify sign-in, MFA/Conditional Access, cancellation, focus return and no credentials in logs |
+| Native authentication | A separate cancellation-only Windows credential dialog focus check is available below. Actual tenant sign-in remains deferred until an approved disposable account and test plan are available; then verify MFA/Conditional Access and no credentials in logs. |
 
 For each row, record Windows build, .NET SDK/runtime, PowerShell version,
 renderer name/version/licence, pass/fail, steps, and an issue or screenshot link.
@@ -85,3 +85,25 @@ terminal, type `Write-Output 'TS_A11Y'`, and note whether the prompt, typed
 command and output are announced. Press **Win+Ctrl+Enter** again to stop
 Narrator. The disposable renderer enables xterm.js `screenReaderMode`, but
 this needs an observed result before it counts as accessible.
+
+## Native dialog appearance and focus, without sign-in
+
+The visual candidate has no tenant authentication integration. The following
+standalone command opens the Windows credential dialog from its local PowerShell
+process. It tests only dialog appearance, Cancel and focus return; it is not an
+Entra sign-in, MFA or Conditional Access test. Use the current branch and type
+this **inside the visual terminal** from the repository root:
+
+```powershell
+& .\spikes\TerminalSpike\Show-Windows-Credential-Dialog.ps1
+```
+
+Do not enter a username or password. Confirm that a separate Windows dialog
+appears and that its message says to cancel. Press **Esc** or click **Cancel**.
+The terminal should print `native_dialog_cancel=pass`. Then click the terminal
+if necessary and type `Write-Output 'TS_FOCUS_RETURN'`; report whether you had
+to click before typing and whether the output appeared. Record only pass/fail
+and the focus observation. Do not share screenshots containing account names.
+The helper discards and clears any unexpected output credential buffer; it
+does not use it to authenticate. A dialog that does not appear or a non-Cancel
+result is a failed check.
