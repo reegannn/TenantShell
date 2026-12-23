@@ -16,11 +16,13 @@ public partial class MainWindow : Window
     private short _columns = 80;
     private short _rows = 25;
     private readonly string? _smokeResultPath;
-    private bool _smokeFinished;
+    private int _smokeExitCode;
+    private bool _closeRequested;
 
     public MainWindow()
     {
         InitializeComponent();
+        Application.Current.ShutdownMode = ShutdownMode.OnExplicitShutdown;
         var arguments = Environment.GetCommandLineArgs();
         var resultArgument = Array.IndexOf(arguments, "--smoke-result");
         if (resultArgument >= 0 && resultArgument + 1 < arguments.Length)
@@ -54,7 +56,7 @@ public partial class MainWindow : Window
                     if (_smokeResultPath is not null)
                     {
                         RecordSmoke(Status.Text);
-                        await FinishSmokeAsync(1);
+                        FinishSmoke(1);
                     }
                     return;
                 }
@@ -72,7 +74,7 @@ public partial class MainWindow : Window
                     if (_smokeResultPath is not null)
                     {
                         RecordSmoke(Status.Text);
-                        await FinishSmokeAsync(1);
+                        FinishSmoke(1);
                     }
                 }
             };
@@ -84,7 +86,7 @@ public partial class MainWindow : Window
             if (_smokeResultPath is not null)
             {
                 RecordSmoke(Status.Text);
-                await FinishSmokeAsync(1);
+                FinishSmoke(1);
             }
         }
     }
@@ -121,12 +123,12 @@ public partial class MainWindow : Window
             if (resized == initialSize)
                 throw new InvalidOperationException("The xterm.js dimensions did not change after resizing the WPF window.");
             RecordSmoke("wpf_resize=pass");
-            await FinishSmokeAsync(0);
+            FinishSmoke(0);
         }
         catch (Exception error)
         {
             RecordSmoke($"visual_smoke_failed={error.GetType().Name}: {error.Message}");
-            await FinishSmokeAsync(1);
+            FinishSmoke(1);
         }
     }
 
@@ -136,37 +138,13 @@ public partial class MainWindow : Window
             File.AppendAllText(_smokeResultPath, message + Environment.NewLine);
     }
 
-    private async Task FinishSmokeAsync(int code)
+    private void FinishSmoke(int code)
     {
-        if (_smokeFinished)
+        if (_closeRequested)
             return;
-        _smokeFinished = true;
-        _shutdown.Cancel();
-        if (_outputPump is not null)
-            await _outputPump;
-        var pid = _shell?.ProcessId ?? 0;
-        _shell?.Dispose();
-        if (pid != 0)
-        {
-            try
-            {
-                using var process = Process.GetProcessById(pid);
-                if (!process.HasExited)
-                {
-                    RecordSmoke("child_cleanup=fail");
-                    code = 1;
-                }
-                else
-                    RecordSmoke("child_cleanup=pass");
-            }
-            catch (ArgumentException)
-            {
-                RecordSmoke("child_cleanup=pass");
-            }
-        }
-        _shutdown.Dispose();
-        RecordSmoke($"visual_smoke_exit={code}");
-        Application.Current.Shutdown(code);
+        _closeRequested = true;
+        _smokeExitCode = code;
+        Close();
     }
 
     private void OnMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
@@ -244,12 +222,42 @@ public partial class MainWindow : Window
 
     private async void Window_Closed(object? sender, EventArgs e)
     {
-        if (_smokeFinished)
-            return;
-        _shutdown.Cancel();
-        if (_outputPump is not null)
-            await _outputPump;
-        _shell?.Dispose();
-        _shutdown.Dispose();
+        try
+        {
+            _shutdown.Cancel();
+            if (_outputPump is not null)
+                await _outputPump;
+            var pid = _shell?.ProcessId ?? 0;
+            _shell?.Dispose();
+            if (_smokeResultPath is not null && pid != 0)
+            {
+                try
+                {
+                    using var process = Process.GetProcessById(pid);
+                    if (!process.HasExited)
+                    {
+                        RecordSmoke("window_close_cleanup=fail");
+                        _smokeExitCode = 1;
+                    }
+                    else
+                        RecordSmoke("window_close_cleanup=pass");
+                }
+                catch (ArgumentException)
+                {
+                    RecordSmoke("window_close_cleanup=pass");
+                }
+            }
+        }
+        catch (Exception error)
+        {
+            RecordSmoke($"window_close_failed={error.GetType().Name}: {error.Message}");
+            _smokeExitCode = 1;
+        }
+        finally
+        {
+            _shutdown.Dispose();
+            RecordSmoke($"visual_smoke_exit={_smokeExitCode}");
+            Application.Current.Shutdown(_smokeExitCode);
+        }
     }
 }
